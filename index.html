@@ -1,0 +1,1317 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Samuel de Azevedo — Neuro Guitar Analyzer</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&family=JetBrains+Mono:wght@500;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #09090b;
+            color: #d4d4d8;
+        }
+
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #09090b; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #27272a; border-radius: 10px; }
+
+        .tab-active {
+            background-color: #27272a;
+            color: #f59e0b;
+            border-top: 2px solid #f59e0b;
+            box-shadow: inset 0 4px 10px rgba(0,0,0,0.5);
+        }
+
+        .radar-container { position: relative; height: 300px; width: 100%; }
+        
+        .bg-carbon {
+            background-image: url('https://www.transparenttextures.com/patterns/carbon-fibre.png');
+        }
+
+        @keyframes pulse-cyan {
+            0%, 100% { box-shadow: 0 0 5px rgba(6, 182, 212, 0.5); }
+            50% { box-shadow: 0 0 15px rgba(6, 182, 212, 0.8); }
+        }
+        .animate-pulse-cyan { animation: pulse-cyan 2s infinite; }
+    
+/* NGS YOUTUBE PLAYER - SAME APP STRUCTURE */
+#videoContainer {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  min-height: 0 !important;
+}
+
+#refIframe {
+  width: 100% !important;
+  height: 100% !important;
+  display: block !important;
+  background: #000;
+}
+
+@media (max-width: 640px) {
+  main { padding-left: 8px !important; padding-right: 8px !important; }
+  #uploadArea { width: 100% !important; max-width: 100% !important; }
+  #uploadArea > .bg-zinc-900 { padding: 12px !important; border-radius: 18px !important; }
+  #videoContainer { width: 100%; aspect-ratio: 16 / 9; }
+}
+
+
+/* ===== Branding ===== */
+.brand-wrap{ text-align:center; padding:12px 8px 6px; }
+.brand-top{
+  font-size:12px; letter-spacing:.28em; text-transform:uppercase;
+  color:#a1a1aa; font-weight:800;
+}
+.brand-title{
+  margin-top:6px;
+  font-size:clamp(20px,5vw,32px);
+  letter-spacing:.04em;
+  font-weight:900;
+  text-transform:uppercase;
+  color:#ffffff;
+}
+.brand-sub{
+  margin-top:6px;
+  font-size:11px;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+  color:#06b6d4;
+  font-weight:800;
+}
+.brand-footer{
+  margin-top:14px;
+  text-align:center;
+  font-size:10px;
+  letter-spacing:.18em;
+  text-transform:uppercase;
+  color:#71717a;
+}
+
+
+/* ===== UX NÍVEL ABSURDO FINAL ===== */
+:root{
+  --ngs-bg:#050505;
+  --ngs-card:#0b0b0f;
+  --ngs-border:#27272a;
+  --ngs-cyan:#06b6d4;
+  --ngs-emerald:#22c55e;
+  --ngs-amber:#f59e0b;
+}
+
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif !important;
+  background:
+    radial-gradient(circle at 20% 0%, rgba(6,182,212,.12), transparent 28%),
+    radial-gradient(circle at 80% 15%, rgba(245,158,11,.12), transparent 30%),
+    #050505 !important;
+}
+
+.premium-glow{
+  box-shadow:0 20px 80px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.04);
+}
+
+.fade-premium{
+  animation:fadePremium .45s ease both;
+}
+
+@keyframes fadePremium{
+  from{opacity:0; transform:translateY(10px) scale(.99);}
+  to{opacity:1; transform:translateY(0) scale(1);}
+}
+
+.ngs-premium-note{
+  margin-top:14px;
+  border:1px solid rgba(6,182,212,.22);
+  background:linear-gradient(135deg, rgba(6,182,212,.08), rgba(34,197,94,.04));
+  border-radius:18px;
+  padding:14px;
+  color:#d4d4d8;
+  font-size:12px;
+  line-height:1.5;
+}
+
+.ngs-premium-note strong{
+  color:#67e8f9;
+}
+
+.ngs-progress-box{
+  margin-top:18px;
+  border:1px solid rgba(39,39,42,.9);
+  background:rgba(9,9,11,.92);
+  border-radius:18px;
+  padding:14px;
+  display:none;
+}
+
+.ngs-progress-label{
+  display:flex;
+  justify-content:space-between;
+  gap:12px;
+  color:#a1a1aa;
+  font-size:11px;
+  font-weight:800;
+  text-transform:uppercase;
+  letter-spacing:.08em;
+  margin-bottom:9px;
+}
+
+.ngs-progress-track{
+  height:8px;
+  width:100%;
+  border-radius:999px;
+  overflow:hidden;
+  background:#18181b;
+}
+
+.ngs-progress-fill{
+  height:100%;
+  width:0%;
+  border-radius:999px;
+  background:linear-gradient(90deg,var(--ngs-cyan),var(--ngs-emerald),var(--ngs-amber));
+  transition:width .35s ease;
+}
+
+.ngs-premium-btn{
+  width:100%;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  border:0;
+  border-radius:18px;
+  padding:15px 16px;
+  background:linear-gradient(135deg,#06b6d4,#22c55e);
+  color:#031014;
+  font-weight:950;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  box-shadow:0 14px 32px rgba(6,182,212,.18);
+  transition:transform .18s ease, filter .18s ease;
+}
+
+.ngs-premium-btn:active{
+  transform:scale(.97);
+}
+
+.ngs-secondary-btn{
+  width:100%;
+  border:1px solid #27272a;
+  border-radius:16px;
+  padding:13px 14px;
+  background:#111113;
+  color:#d4d4d8;
+  font-size:12px;
+  font-weight:900;
+  text-transform:uppercase;
+  letter-spacing:.08em;
+}
+
+.ngs-final-message{
+  margin-top:16px;
+  border:1px solid rgba(245,158,11,.24);
+  background:linear-gradient(135deg, rgba(245,158,11,.10), rgba(9,9,11,.72));
+  border-radius:20px;
+  padding:16px;
+  color:#e4e4e7;
+  font-size:12px;
+  line-height:1.55;
+}
+
+.ngs-final-message strong{
+  color:#fbbf24;
+}
+
+@media(max-width:640px){
+  .ngs-premium-note{font-size:11px;}
+  .ngs-premium-btn{padding:14px;}
+}
+
+</style>
+
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#09090b">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js'));
+}
+</script>
+</head>
+<body class="custom-scrollbar">
+
+    <div class="max-w-5xl mx-auto bg-zinc-950 min-h-screen shadow-2xl border-x border-zinc-900 flex flex-col">
+        
+        <header class="bg-black p-8 relative overflow-hidden border-b border-zinc-800">
+            <div class="absolute top-0 right-0 w-96 h-96 bg-amber-600/5 rounded-full blur-[100px]"></div>
+            <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+                <div class="flex items-center gap-4">
+                    <div class="p-4 bg-zinc-900 rounded-xl border border-zinc-700 relative">
+                        <i data-lucide="radio" class="text-amber-500 w-8 h-8"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-2xl sm:text-3xl font-black uppercase text-white">
+                            Neuro <span class="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-orange-500">Guitar</span> Analyzer
+                        </h1>
+                        <p class="text-zinc-500 text-[10px] uppercase font-mono tracking-[0.3em] mt-1 flex items-center gap-2">
+                            <i data-lucide="activity" class="w-3 h-3 text-cyan-500"></i> Sistema de Telemetria Musical • Kiko Edition
+                        </p>
+                    </div>
+                </div>
+                <div class="hidden md:block text-right">
+                    <div class="flex items-center gap-2 bg-zinc-900 px-3 py-1.5 rounded border border-zinc-800">
+                        <span class="w-2 h-2 bg-emerald-500 rounded-full animate-pulse shadow-lg"></span>
+                        <span class="text-[10px] font-mono text-emerald-400 font-bold">DSP REAL-TIME ONLINE</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <nav class="flex border-b border-black sticky top-0 bg-zinc-950 z-20">
+            <button onclick="switchTab('treino')" id="btn-treino" class="flex-1 flex items-center justify-center gap-2 py-4 text-[10px] font-black uppercase tracking-widest transition-all border-t-2 border-transparent">
+                <i data-lucide="sliders" class="w-4 h-4"></i> <span class="hidden sm:inline">Matriz</span>
+            </button>
+            <button onclick="switchTab('analisador')" id="btn-analisador" class="flex-1 flex items-center justify-center gap-2 py-4 text-[10px] font-black uppercase tracking-widest transition-all border-t-2 border-transparent tab-active">
+                <i data-lucide="video" class="w-4 h-4"></i> <span class="hidden sm:inline">Scanner</span>
+            </button>
+            <button onclick="switchTab('analise')" id="btn-analise" class="flex-1 flex items-center justify-center gap-2 py-4 text-[10px] font-black uppercase tracking-widest transition-all border-t-2 border-transparent">
+                <i data-lucide="bar-chart-3" class="w-4 h-4"></i> <span class="hidden sm:inline">Diagnóstico Técnico</span>
+            </button>
+            <button onclick="switchTab('roteiro')" id="btn-roteiro" class="flex-1 flex items-center justify-center gap-2 py-4 text-[10px] font-black uppercase tracking-widest transition-all border-t-2 border-transparent">
+                <i data-lucide="book-open" class="w-4 h-4"></i> <span class="hidden sm:inline">Roteiro</span>
+            </button>
+        </nav>
+
+        <main class="flex-1 p-6 sm:p-10 bg-zinc-950 bg-carbon">
+            
+            <section id="tab-treino" class="hidden space-y-8 animate-in fade-in duration-500">
+                <div class="flex flex-col sm:flex-row justify-between bg-zinc-900 p-6 rounded-2xl border border-zinc-800 shadow-inner gap-4">
+                    <div>
+                        <h2 class="text-xl font-black text-white flex items-center gap-3 uppercase">
+                            <i data-lucide="trophy" class="text-amber-500"></i> Domínio de Repertório
+                        </h2>
+                    </div>
+                    <input type="text" id="userNameInput" placeholder="INSIRA SEU NOME" class="bg-black border border-zinc-800 rounded px-4 py-2 text-sm font-mono text-cyan-400 focus:outline-none">
+                </div>
+                <div id="solosGrid" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+            </section>
+
+            <section id="tab-analisador" class="space-y-10">
+                <div id="uploadArea" class="max-w-2xl mx-auto space-y-8">
+                    <div class="text-center bg-zinc-900 border border-zinc-800 p-8 rounded-2xl">
+                        <h2 class="text-3xl font-black text-white italic uppercase tracking-tighter">
+                            SCANNER <span class="text-cyan-400">TÉCNICO </span>
+                        </h2>
+<div class="ngs-premium-note fade-premium">
+  <strong>Envie seu vídeo ou áudio para análise.</strong><br>
+  O sistema irá gerar um diagnóstico técnico da sua execução, com foco em afinação, bends, vibrato, dinâmica e clareza.
+</div>
+
+                        <p class="text-[10px] text-zinc-500 uppercase font-mono mt-3 tracking-widest">Afinação • Notas • Bends • Vibrato • Dinâmica • Estabilidade </p>
+                    </div>
+
+                    <div class="bg-zinc-900 p-8 rounded-3xl border border-zinc-800 space-y-6 shadow-2xl">
+                        <select id="soloSelect" class="w-full p-4 bg-black border border-zinc-700 rounded-xl text-sm font-bold text-white outline-none focus:border-amber-500 appearance-none uppercase"></select>
+<div style="
+font-size:11px;
+color:#a1a1aa;
+margin-top:10px;
+text-align:center;
+opacity:0.85;
+">
+Inspire-se ouvindo e observando o mestre Kiko
+</div>
+
+                        
+                        <div class="bg-black border border-zinc-800 p-5 rounded-2xl">
+                            <label class="text-[9px] font-black uppercase text-cyan-500/70 tracking-widest font-mono flex items-center gap-2 mb-4">
+                                <i data-lucide="radio" class="w-3 h-3"></i> Matriz Original
+                            </label>
+                            <div id="videoContainer" class="aspect-video bg-zinc-950 rounded-xl border border-zinc-800 overflow-hidden relative flex items-center justify-center">
+                                <div id="videoPlaceholder" class="text-center p-4">
+                                    <i data-lucide="upload" class="w-10 h-10 text-cyan-500 mx-auto mb-2"></i>
+                                    <input type="text" id="refLink" placeholder="Cole Link YouTube/Drive" class="w-full bg-black border border-zinc-700 rounded p-2 text-xs text-white mb-2">
+                                    <button onclick="loadRefLink()" class="bg-cyan-600 text-[10px] font-bold px-4 py-2 rounded">ABRIR</button>
+                                </div>
+                                <iframe id="refIframe" class="hidden absolute inset-0 w-full h-full border-0" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+                            </div>
+                        </div>
+
+                        <div class="bg-black border border-zinc-800 p-5 rounded-2xl relative">
+                            <label class="text-[9px] font-black uppercase text-amber-500/70 tracking-widest font-mono flex items-center gap-2 mb-4">
+                                <i data-lucide="radio" class="w-3 h-3"></i> Sua Performance
+                            </label>
+                            <div class="aspect-video bg-zinc-950 rounded-xl border-2 border-dashed border-zinc-800 flex flex-col items-center justify-center relative hover:border-amber-500 transition-colors">
+                                <i data-lucide="upload" class="w-12 h-12 text-amber-500 mb-4"></i>
+                                <span class="text-[10px] font-mono text-zinc-500 uppercase tracking-widest">Carregar MP4 ou MP3</span>
+                                <input type="file" id="fileInput" accept="video/*,audio/*" class="absolute inset-0 opacity-0 cursor-pointer">
+                                <video id="previewVideo" class="hidden absolute inset-0 w-full h-full object-contain bg-black"></video>
+                            </div>
+                        </div>
+
+                        <button onclick="startAnalysis()" id="analyzeBtn" class="w-full bg-gradient-to-b from-amber-500 to-amber-600 text-black font-black py-5 rounded-xl uppercase tracking-widest shadow-xl active:scale-95 transition-all">
+                            Analisar Técnica 
+                        </button>
+                    </div>
+                </div>
+
+                
+<div id="ngsProgressBox" class="ngs-progress-box">
+  <div class="ngs-progress-label">
+    <span id="ngsProgressText">Preparando análise...</span>
+    <span id="ngsProgressPercent">0%</span>
+  </div>
+  <div class="ngs-progress-track">
+    <div id="ngsProgressFill" class="ngs-progress-fill"></div>
+  </div>
+</div>
+
+<div id="loaderArea" class="hidden max-w-xl mx-auto py-24 flex flex-col items-center text-center space-y-10 bg-zinc-900/50 p-10 rounded-3xl border border-zinc-800 backdrop-blur-sm">
+                    <div class="relative">
+                        <div class="w-32 h-32 border-4 border-t-amber-500 border-b-cyan-500 rounded-full animate-spin"></div>
+                        <i data-lucide="activity" class="absolute inset-0 m-auto text-amber-500 w-10 h-10 animate-pulse"></i>
+                    </div>
+                    <div class="space-y-2">
+                        <h3 class="text-xl font-black italic text-white uppercase">Decodificando Onda Sonora...</h3>
+                        <p id="loaderStatus" class="text-cyan-400 font-mono text-[10px] uppercase tracking-widest">Calculando Envelopes...</p>
+                    </div>
+                </div>
+            </section>
+
+            <section id="tab-analise" class="hidden space-y-8 animate-in fade-in duration-500">
+                <div class="bg-zinc-900 border border-zinc-700 p-8 rounded-3xl flex flex-col md:flex-row items-center justify-between gap-8 shadow-2xl">
+                    <div>
+                        <div class="inline-flex items-center gap-2 bg-black/50 px-3 py-1.5 rounded border border-zinc-800 mb-4">
+                            <span class="w-2 h-2 rounded-full bg-cyan-500 animate-pulse"></span>
+                            <span class="text-[9px] font-mono font-bold text-cyan-400 uppercase tracking-widest">ANÁLISE CONCLUÍDA</span>
+                        </div>
+                        <h3 class="text-4xl font-black italic uppercase text-white">Telemetria <span class="text-amber-500">Final</span></h3>
+                        <p id="resultInfo" class="text-zinc-400 font-mono text-xs uppercase mt-2"></p>
+                    </div>
+                    <div class="bg-black border-2 border-zinc-800 p-6 rounded-2xl text-center min-w-[150px]">
+                        <span class="text-[10px] font-mono text-zinc-600 uppercase block mb-2">Feeling Diagnóstico</span>
+                        <span id="finalDiagnóstico" class="text-6xl font-black italic text-amber-500 tracking-tighter"></span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div class="bg-zinc-900/80 p-6 rounded-3xl border border-zinc-800">
+                        <div class="radar-container">
+                            <canvas id="radarChart"></canvas>
+                        </div>
+                    </div>
+                    <div id="statsBars" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+                </div>
+            </section>
+
+            <section id="tab-roteiro" class="hidden space-y-8 animate-in fade-in duration-500">
+                <div class="bg-black border border-zinc-800 p-10 rounded-3xl text-center relative overflow-hidden">
+                    <div class="relative z-10">
+                        <i data-lucide="crosshair" class="w-12 h-12 text-cyan-400 mx-auto mb-6"></i>
+                        <h3 class="text-4xl font-black uppercase text-white tracking-widest">Plano de <span class="text-cyan-400">Reprogramação</span></h3>
+                    </div>
+                </div>
+                <div id="roteiroContent" class="space-y-6"></div>
+                <div class="text-center">
+                    <button onclick="generatePDF()" class="bg-zinc-900 border border-zinc-700 px-8 py-4 rounded-xl text-xs font-black uppercase tracking-widest text-white hover:border-cyan-500 transition-all flex items-center gap-2 mx-auto">
+                        <i data-lucide="save" class="w-4 h-4 text-cyan-500"></i> Exportar Roteiro PDF
+                    </button>
+                </div>
+            </section>
+
+        </main>
+
+        <footer class="p-6 text-center text-zinc-600 text-[10px] uppercase font-mono tracking-[0.5em] border-t border-black bg-zinc-950">
+            DSP_ENGINE v3.0 (ACÚSTICO REAL) • NEURO GUITAR ACADEMY
+        </footer>
+    </div>
+
+    <script>
+        // --- DATA & CONSTANTS ---
+        const SOLOS = [
+  { nome: "A viagem", youtubeId: "4hrffZqTn_4" },
+  { nome: "Alguém do teu lugar", youtubeId: "R2PX2l-6nDY" },
+  { nome: "Chama", youtubeId: "rRj-GbbXQfg" },
+  { nome: "Dona", youtubeId: "E9Npj-v0Pag" },
+  { nome: "Linda demais", youtubeId: "wIKQFQ8RRLI" },
+  { nome: "Meu universo é você", youtubeId: "5zGdqkj2tPU" },
+  { nome: "Nos bailes da vida", youtubeId: "9WDDeL_sEyc" },
+  { nome: "Seguindo no trem azul", youtubeId: "tdOX_O2KKbI" },
+  { nome: "Show de Rock N Roll", youtubeId: "H8CPD_bItxY" },
+  { nome: "Vício", youtubeId: "6fD_SVpS0Ck" },
+  { nome: "Volta pra mim", youtubeId: "Dj868R1IziE" },
+  { nome: "Whisky a go go", youtubeId: "aXJMI_JtM68" }
+];
+        
+        const CRITERIOS = [
+            { id: 'execucao', label: 'Execução', color: '#06b6d4' },
+            { id: 'expressao', label: 'Expressão', color: '#f59e0b' },
+            { id: 'vibrato', label: 'Vibrato', color: '#3b82f6' },
+            { id: 'bends', label: 'Bends', color: '#10b981' },
+            { id: 'dinamica', label: 'Dinâmica', color: '#8b5cf6' },
+            { id: 'fraseado', label: 'Fraseado', color: '#ef4444' }
+        ];
+
+        const ROTEIROS = {
+            execucao: { 
+                choque_diag: "Falta de sincronia entre mãos e ruído excessivo.", 
+                choque_passos: [{t: "Etapa 1: Câmera Lenta", d: "Reduza 50% da velocidade focando no ataque."}, {t: "Etapa 2: Abafamento", d: "Use a palma da mão direita para limpar o som."}],
+                master_diag: "Sincronia estável, foco agora em economia de movimento.",
+                master_passos: [{t: "Etapa 1: Dedos Colados", d: "Mantenha os dedos milímetros das cordas."}, {t: "Etapa 2: Sweep Picking", d: "Use movimentos de varredura nas trocas de corda."}],
+                hack: "Incline a palheta em 30 graus para reduzir o atrito."
+            },
+            expressao: { 
+                choque_diag: "Som robótico e preso ao metrônomo.", 
+                choque_passos: [{t: "Etapa 1: Slide Vocal", d: "Arraste notas de destino como uma voz."}, {t: "Etapa 2: Backbeat", d: "Atrase levemente o ataque de notas longas."}],
+                master_diag: "Guitarra cantando bem, use dinâmicas de estúdio.",
+                master_passos: [{t: "Etapa 1: Suspense", d: "Segure a tensão antes da resolução."}, {t: "Etapa 2: Raking", d: "Raspe as cordas abafadas antes do bend."}],
+                hack: "Mude a posição da palheta: perto da ponte para brilho, perto do braço para corpo."
+            },
+            vibrato: { 
+                choque_diag: "Vibrato nervoso e irregular.", 
+                choque_passos: [{t: "Etapa 1: Maçaneta", d: "Gire o pulso, não mova apenas o dedo."}, {t: "Etapa 2: Metrônomo", d: "Sincronize a oscilação com o tempo da música."}],
+                master_diag: "Movimento fluído, trabalhe o 'delay' do vibrato.",
+                master_passos: [{t: "Etapa 1: Vibrato Atrasado", d: "Deixe a nota soar pura antes de vibrar."}, {t: "Etapa 2: Amplitude", d: "Aumente a largura da onda para soar imponente."}],
+                hack: "Mantenha a velocidade constante. Não acelere no fim da nota."
+            },
+            bends: { 
+                choque_diag: "Bends desafinados ou sem sustentação.", 
+                choque_passos: [{t: "Etapa 1: Nota Alvo", d: "Toque a nota de destino antes de fazer o bend."}, {t: "Etapa 2: Controle de Descida", d: "Não deixe a corda cair bruscamente."}],
+                master_diag: "Afinação precisa, foque em variações de ataque.",
+                master_passos: [{t: "Etapa 1: Ghost Bend", d: "Suba a corda antes de palhetar."}, {t: "Etapa 2: Unison Bends", d: "Dobre uma corda contra uma nota fixa."}],
+                hack: "Use 3 dedos para apoiar a força do bend, nunca apenas um."
+            },
+            dinamica: { 
+                choque_diag: "Volume linear, sem nuances entre passagens.", 
+                choque_passos: [{t: "Etapa 1: Gradiente", d: "Vá do volume 1 ao 10 na mesma frase."}, {t: "Etapa 2: Sem Amp", d: "Treine desplugado para forçar a pegada."}],
+                master_diag: "Bom controle, adicione picos de acentuação.",
+                master_passos: [{t: "Etapa 1: Ghost Notes", d: "Toque notas de passagem quase inaudíveis."}, {t: "Etapa 2: Volume Swell", d: "Use o knob de volume para ataques suaves."}],
+                hack: "Puxe as cordas com os dedos (estilo slap) nas notas de explosão."
+            },
+            fraseado: { 
+                choque_diag: "Escalas mecânicas sem repouso harmônico.", 
+                choque_passos: [{t: "Etapa 1: Target Notes", d: "Pouse sempre na terça ou quinta do acorde."}, {t: "Etapa 2: Call & Response", d: "Crie uma pergunta tensa e uma resposta calma."}],
+                master_diag: "Frases melódicas, adicione elementos 'Outside'.",
+                master_passos: [{t: "Etapa 1: Cromatismos", d: "Use notas de passagem fora do tom."}, {t: "Etapa 2: Intervalos Grandes", d: "Dê saltos de corda para soar moderno."}],
+                hack: "Pense em arpejos desenhados no braço em vez de apenas escalas retas."
+            }
+        };
+
+        let currentAnalysis = null;
+        let chartInstance = null;
+
+        // --- CORE LOGIC ---
+        
+        function init() {
+            lucide.createIcons();
+            renderSolos();
+            populateSelect();
+            loadUserData();
+        }
+
+        function renderSolos() {
+            const grid = document.getElementById('solosGrid');
+            grid.innerHTML = SOLOS.map((solo, i) => `
+                <div class="bg-zinc-900/80 border border-zinc-800 p-6 rounded-2xl relative overflow-hidden group">
+                    <div class="flex justify-between mb-4 relative z-10">
+                        <span class="font-black text-white uppercase text-sm">${solo.nome}</span>
+                        <span class="text-[10px] font-mono text-zinc-500">READY</span>
+                    </div>
+                    <div class="flex flex-wrap gap-2 relative z-10">
+                        ${['Execução', 'Vibrato', 'Bends', 'Expressão'].map(s => `
+                            <button class="text-[8px] border border-zinc-800 px-2 py-1 rounded hover:border-amber-500 uppercase font-bold">${s}</button>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function populateSelect() {
+            const select = document.getElementById('soloSelect');
+            select.innerHTML = "";
+            SOLOS.forEach((s, index) => {
+                const opt = document.createElement('option');
+                opt.value = index;
+                opt.textContent = s.nome;
+                select.appendChild(opt);
+            });
+            select.addEventListener('change', loadSoloAuto);
+            loadSoloAuto();
+        }
+
+
+        function loadSoloAuto() {
+            const index = document.getElementById('soloSelect').value || 0;
+            const solo = SOLOS[index];
+            const iframe = document.getElementById('refIframe');
+            const placeholder = document.getElementById('videoPlaceholder');
+
+            if (!solo || !solo.youtubeId || !iframe) return;
+
+            iframe.src = `https://www.youtube.com/embed/${solo.youtubeId}?rel=0&modestbranding=1&playsinline=1`;
+            iframe.classList.remove('hidden');
+            if (placeholder) placeholder.classList.add('hidden');
+        }
+
+        function switchTab(tabId) {
+            ['treino', 'analisador', 'analise', 'roteiro'].forEach(id => {
+                document.getElementById(`tab-${id}`).classList.add('hidden');
+                document.getElementById(`btn-${id}`).classList.remove('tab-active');
+            });
+            document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+            document.getElementById(`btn-${tabId}`).classList.add('tab-active');
+        }
+
+        function loadRefLink() {
+            const url = document.getElementById('refLink') ? document.getElementById('refLink').value : '';
+            const iframe = document.getElementById('refIframe');
+            const placeholder = document.getElementById('videoPlaceholder');
+
+            let id = '';
+            if (url.includes('youtube.com/watch?v=')) id = url.split('v=')[1].split('&')[0];
+            else if (url.includes('youtu.be/')) id = url.split('.be/')[1].split('?')[0];
+            else if (url.includes('drive.google.com')) {
+                const driveId = url.match(/d\/([-\w]{25,})/);
+                if(driveId) {
+                    iframe.src = `https://drive.google.com/file/d/${driveId[1]}/preview`;
+                    iframe.classList.remove('hidden');
+                    if (placeholder) placeholder.classList.add('hidden');
+                    return;
+                }
+            }
+
+            if (id) {
+                iframe.src = `https://www.youtube.com/embed/${id}?rel=0&modestbranding=1&playsinline=1`;
+                iframe.classList.remove('hidden');
+                if (placeholder) placeholder.classList.add('hidden');
+            } else {
+                alert('URL Inválida. Use YouTube ou Google Drive.');
+            }
+        }
+
+        document.getElementById('fileInput').onchange = function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const url = URL.createObjectURL(file);
+                const video = document.getElementById('previewVideo');
+                video.src = url;
+                video.classList.remove('hidden');
+                video.play();
+            }
+        };
+
+
+        async function getFileSignature(file) {
+            const buffer = await file.arrayBuffer();
+            const hashBuffer = await crypto.subtle.digest('SHA-256', buffer);
+            const hashArray = Array.from(new Uint8Array(hashBuffer));
+            const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+            return `sha256:${hashHex}`;
+        }
+
+        function getCachedAnalysis(signature) {
+            try {
+                const cached = localStorage.getItem('ngs_v51_analysis_' + signature);
+                return cached ? JSON.parse(cached) : null;
+            } catch(e) {
+                return null;
+            }
+        }
+
+        function saveCachedAnalysis(signature, scores) {
+            try {
+                localStorage.setItem('ngs_v51_analysis_' + signature, JSON.stringify(scores));
+            } catch(e) {}
+        }
+
+        function stableDiagnóstico(value) {
+            const clamped = Math.max(35, Math.min(98, Number(value) || 0));
+            return Math.round(clamped / 5) * 5;
+        }
+
+        function stabilizeDiagnósticoPack(pack) {
+            ['execucao', 'expressao', 'vibrato', 'bends', 'dinamica', 'fraseado'].forEach(k => {
+                pack[k] = stableDiagnóstico(pack[k]);
+            });
+            pack._stable = true;
+            pack._version = '_1_ESTAVEL_REAL';
+            return pack;
+        }
+
+
+        
+        function updatePremiumProgress(percent, text) {
+            const box = document.getElementById('ngsProgressBox');
+            const fill = document.getElementById('ngsProgressFill');
+            const label = document.getElementById('ngsProgressText');
+            const pct = document.getElementById('ngsProgressPercent');
+            if (!box || !fill || !label || !pct) return;
+            box.style.display = 'block';
+            fill.style.width = percent + '%';
+            label.textContent = text;
+            pct.textContent = percent + '%';
+        }
+
+        function resetPremiumProgress() {
+            const box = document.getElementById('ngsProgressBox');
+            const fill = document.getElementById('ngsProgressFill');
+            const label = document.getElementById('ngsProgressText');
+            const pct = document.getElementById('ngsProgressPercent');
+            if (!box || !fill || !label || !pct) return;
+            box.style.display = 'none';
+            fill.style.width = '0%';
+            label.textContent = 'Preparando análise...';
+            pct.textContent = '0%';
+        }
+
+
+        async function startAnalysis() {
+            const file = document.getElementById('fileInput').files[0];
+            if (!file) return alert('Por favor, carregue um áudio ou vídeo da guitarra primeiro.');
+
+            document.getElementById('uploadArea').classList.add('hidden');
+            document.getElementById('loaderArea').classList.remove('hidden');
+
+            const steps = [
+                "Identificando arquivo...",
+                "Verificando hash completo...",
+                "Detectando afinação...",
+                "Calculando técnica ...",
+                "Travando resultado por faixas..."
+            ];
+
+            for (let i = 0; i < steps.length; i++) {
+                document.getElementById('loaderStatus').textContent = steps[i];
+                updatePremiumProgress(Math.min(95, Math.round(((i + 1) / steps.length) * 95)), steps[i]);
+                await new Promise(r => setTimeout(r, 420));
+            }
+
+            try {
+                const signature = await getFileSignature(file);
+                const cached = getCachedAnalysis(signature);
+
+                if (cached) {
+                    cached._fromCache = true;
+                    updatePremiumProgress(100, 'Diagnóstico recuperado.');
+                    finalizeAnalysis(cached);
+                    return;
+                }
+
+                let scores = await analyzeTechnicalAudio(file);
+                scores = stabilizeDiagnósticoPack(scores);
+                saveCachedAnalysis(signature, scores);
+                updatePremiumProgress(100, 'Diagnóstico concluído.');
+                finalizeAnalysis(scores);
+            } catch (err) {
+                console.error(err);
+                document.getElementById('loaderArea').classList.add('hidden');
+                document.getElementById('uploadArea').classList.remove('hidden');
+                alert('Não consegui analisar esse arquivo. Use MP3/MP4 com guitarra clara e pouca base no fundo.');
+            }
+        }
+
+        
+        function clampDiagnóstico(value) {
+            return Math.max(35, Math.min(98, Math.round(value)));
+        }
+
+        function mean(arr) {
+            return arr.length ? arr.reduce((a,b)=>a+b,0) / arr.length : 0;
+        }
+
+        function std(arr) {
+            if (!arr.length) return 0;
+            const m = mean(arr);
+            return Math.sqrt(arr.reduce((a,b)=>a+Math.pow(b-m,2),0) / arr.length);
+        }
+
+        function median(arr) {
+            if (!arr.length) return 0;
+            const s = [...arr].sort((a,b)=>a-b);
+            return s[Math.floor(s.length/2)];
+        }
+
+        function freqToMidi(freq) {
+            return 69 + 12 * Math.log2(freq / 440);
+        }
+
+        function centsOff(freq) {
+            const midi = freqToMidi(freq);
+            const nearest = Math.round(midi);
+            return (midi - nearest) * 100;
+        }
+
+
+        const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+
+        function midiToNoteName(midiValue) {
+            const rounded = Math.round(midiValue);
+            const note = NOTE_NAMES[((rounded % 12) + 12) % 12];
+            const octave = Math.floor(rounded / 12) - 1;
+            return note + octave;
+        }
+
+        function summarizeDetectedNotes(freqs) {
+            if (!freqs || !freqs.length) return [];
+            const buckets = {};
+            freqs.forEach(freq => {
+                const midi = freqToMidi(freq);
+                const rounded = Math.round(midi);
+                const name = midiToNoteName(rounded);
+                const cents = (midi - rounded) * 100;
+                if (!buckets[name]) buckets[name] = { name, count: 0, cents: [] };
+                buckets[name].count++;
+                buckets[name].cents.push(cents);
+            });
+
+            return Object.values(buckets)
+                .map(item => ({
+                    name: item.name,
+                    count: item.count,
+                    avgCents: mean(item.cents).toFixed(1),
+                    stability: Math.max(0, 100 - std(item.cents) * 2).toFixed(0)
+                }))
+                .sort((a, b) => b.count - a.count)
+                .slice(0, 8);
+        }
+
+        function segmentStableNotes(freqs, hopSeconds) {
+            const notes = [];
+            let current = null;
+
+            freqs.forEach((freq, idx) => {
+                const midi = freqToMidi(freq);
+                const rounded = Math.round(midi);
+                const name = midiToNoteName(rounded);
+                const cents = (midi - rounded) * 100;
+
+                if (!current) {
+                    current = { name, start: idx * hopSeconds, end: idx * hopSeconds, cents: [cents], frames: 1 };
+                    return;
+                }
+
+                if (current.name === name) {
+                    current.end = idx * hopSeconds;
+                    current.cents.push(cents);
+                    current.frames++;
+                } else {
+                    if (current.frames >= 3) notes.push(current);
+                    current = { name, start: idx * hopSeconds, end: idx * hopSeconds, cents: [cents], frames: 1 };
+                }
+            });
+
+            if (current && current.frames >= 3) notes.push(current);
+
+            return notes.slice(0, 16).map(n => ({
+                name: n.name,
+                start: n.start.toFixed(1),
+                end: n.end.toFixed(1),
+                avgCents: mean(n.cents).toFixed(1),
+                stability: Math.max(0, 100 - std(n.cents) * 2).toFixed(0)
+            }));
+        }
+
+
+        function autoCorrelatePitch(buffer, sampleRate) {
+            const SIZE = buffer.length;
+            let rms = 0;
+            for (let i = 0; i < SIZE; i++) rms += buffer[i] * buffer[i];
+            rms = Math.sqrt(rms / SIZE);
+            if (rms < 0.015) return -1;
+
+            let bestOffset = -1;
+            let bestCorrelation = 0;
+            const minFreq = 70;
+            const maxFreq = 1200;
+            const minOffset = Math.floor(sampleRate / maxFreq);
+            const maxOffset = Math.floor(sampleRate / minFreq);
+
+            for (let offset = minOffset; offset <= maxOffset; offset++) {
+                let correlation = 0;
+                for (let i = 0; i < SIZE - offset; i++) {
+                    correlation += Math.abs(buffer[i] - buffer[i + offset]);
+                }
+                correlation = 1 - (correlation / (SIZE - offset));
+                if (correlation > bestCorrelation) {
+                    bestCorrelation = correlation;
+                    bestOffset = offset;
+                }
+            }
+
+            if (bestCorrelation > 0.52 && bestOffset > 0) {
+                return sampleRate / bestOffset;
+            }
+            return -1;
+        }
+
+
+        function buildTechnicalFeedback(scores, metrics) {
+            const feedback = [];
+
+            const cents = Number(metrics.medCents || 0);
+            if (cents <= 12) {
+                feedback.push("Afinação muito boa: variação média dentro de uma zona musical segura.");
+            } else if (cents <= 25) {
+                feedback.push("Afinação aceitável, mas alguns pontos precisam de mais precisão, especialmente em notas longas.");
+            } else {
+                feedback.push("Afinação instável: treine notas de repouso e confira bends com afinador.");
+            }
+
+            const bendEvents = Number(metrics.bendEvents || 0);
+            const bendGood = Number(metrics.bendGood || 0);
+            if (bendEvents === 0) {
+                feedback.push("Poucos bends detectados: se o trecho tem bends, grave com a guitarra mais destacada.");
+            } else if (bendGood / bendEvents >= 0.7) {
+                feedback.push("Bends bem direcionados: a maioria chegou perto dos alvos de afinação.");
+            } else {
+                feedback.push("Bends precisam de ajuste: alguns não chegaram claramente no alvo de meio tom ou tom inteiro.");
+            }
+
+            const vib = Number(metrics.vibratoWidth || 0);
+            if (vib >= 15 && vib <= 45) {
+                feedback.push("Vibrato presente e musical: largura dentro de uma faixa útil para fraseado cantado.");
+            } else if (vib < 15) {
+                feedback.push("Vibrato discreto ou pouco detectado: sustente mais as notas e deixe a oscilação aparecer.");
+            } else {
+                feedback.push("Vibrato muito largo/instável: controle a amplitude para soar mais cantável.");
+            }
+
+            if (scores.dinamica >= 80) {
+                feedback.push("Boa dinâmica: o áudio mostra variação real de intensidade.");
+            } else {
+                feedback.push("Dinâmica pode melhorar: evite tocar tudo no mesmo volume.");
+            }
+
+            if (scores.execucao >= 80) {
+                feedback.push("Execução estável: sinal limpo e boa continuidade de pitch.");
+            } else {
+                feedback.push("Execução precisa de limpeza: reduza ruídos, cortes bruscos e notas emboladas.");
+            }
+
+            return feedback;
+        }
+
+
+        async function analyzeTechnicalAudio(file) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) throw new Error("Web Audio API indisponível.");
+
+            const audioContext = new AudioCtx();
+            const arrayBuffer = await file.arrayBuffer();
+            const audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
+            const sampleRate = audioBuffer.sampleRate;
+            const raw = audioBuffer.getChannelData(0);
+
+            const frameSize = 4096;
+            const hop = 1024;
+            const hopSeconds = hop / sampleRate;
+            const freqs = [];
+            const cents = [];
+            const rmsList = [];
+            const peaks = [];
+            let clipping = 0;
+
+            for (let i = 0; i < raw.length - frameSize; i += hop) {
+                const frame = raw.slice(i, i + frameSize);
+                let sum = 0;
+                let peak = 0;
+                for (let j = 0; j < frame.length; j++) {
+                    const v = frame[j];
+                    sum += v * v;
+                    if (Math.abs(v) > peak) peak = Math.abs(v);
+                    if (Math.abs(v) > 0.98) clipping++;
+                }
+
+                const rms = Math.sqrt(sum / frame.length);
+                rmsList.push(rms);
+                peaks.push(peak);
+
+                const freq = autoCorrelatePitch(frame, sampleRate);
+                if (freq > 0 && freq >= 70 && freq <= 1200) {
+                    freqs.push(freq);
+                    cents.push(Math.abs(centsOff(freq)));
+                }
+            }
+
+            const validRatio = freqs.length / Math.max(1, rmsList.length);
+            const avgCents = mean(cents);
+            const medCents = median(cents);
+            const centsStd = std(cents);
+
+            const afinacao = clampDiagnóstico(98 - medCents * 1.8 - centsStd * 0.25 + validRatio * 8);
+
+            const rmsMean = mean(rmsList);
+            const rmsStd = std(rmsList);
+            const sortedRms = [...rmsList].sort((a,b)=>a-b);
+            const low = sortedRms[Math.floor(sortedRms.length * 0.10)] || 0;
+            const high = sortedRms[Math.floor(sortedRms.length * 0.90)] || 0;
+            const dynRange = high - low;
+            const dinamica = clampDiagnóstico(52 + Math.min(1, dynRange / 0.14) * 42 - Math.min(15, clipping / Math.max(1, rmsList.length) * 3));
+
+            const midi = freqs.map(freqToMidi);
+            const localVariation = [];
+            for (let i = 0; i < midi.length - 8; i += 4) {
+                const win = midi.slice(i, i + 8);
+                localVariation.push(std(win) * 100);
+            }
+            const vibWidth = median(localVariation);
+            const vibConsistency = 100 - Math.min(100, std(localVariation) * 1.7);
+            const vibrato = clampDiagnóstico(45 + Math.min(1, vibWidth / 35) * 28 + Math.max(0, vibConsistency) * 0.25);
+
+            let bendEvents = 0;
+            let bendGood = 0;
+            for (let i = 0; i < midi.length - 12; i++) {
+                const start = median(midi.slice(i, i+3));
+                const end = median(midi.slice(i+8, i+12));
+                const riseCents = (end - start) * 100;
+                if (riseCents > 60) {
+                    bendEvents++;
+                    const target = Math.round(riseCents / 100) * 100;
+                    const error = Math.abs(riseCents - target);
+                    if (error < 28) bendGood++;
+                    i += 10;
+                }
+            }
+            const bends = bendEvents ? clampDiagnóstico(50 + (bendGood / bendEvents) * 45) : clampDiagnóstico(55 + afinacao * 0.25);
+
+            const peakMean = mean(peaks);
+            const signal = Math.min(1, rmsMean / 0.06);
+            const noisePenalty = Math.min(20, centsStd * 0.18);
+            const execucao = clampDiagnóstico(50 + signal * 22 + validRatio * 25 - noisePenalty - Math.min(15, clipping / Math.max(1, rmsList.length) * 3));
+
+            const onsets = [];
+            const threshold = rmsMean + rmsStd * 0.75;
+            for (let i = 1; i < rmsList.length; i++) {
+                if (rmsList[i] > threshold && (rmsList[i] - rmsList[i-1]) > rmsStd * 0.35) {
+                    onsets.push(i);
+                    i += 2;
+                }
+            }
+            const articulation = Math.min(1, onsets.length / Math.max(10, audioBuffer.duration / 2.2));
+            const fraseado = clampDiagnóstico(50 + articulation * 22 + Math.min(1, dynRange / 0.12) * 18 + validRatio * 8);
+            const expressao = clampDiagnóstico((dinamica * 0.45) + (vibrato * 0.30) + (fraseado * 0.25));
+
+            try { await audioContext.close(); } catch(e) {}
+
+            const scorePack = {
+                execucao,
+                expressao,
+                vibrato,
+                bends,
+                dinamica,
+                fraseado,
+                _metrics: {
+                    duration: audioBuffer.duration.toFixed(1),
+                    validPitchFrames: freqs.length,
+                    avgCents: avgCents.toFixed(1),
+                    medCents: medCents.toFixed(1),
+                    vibratoWidth: vibWidth.toFixed(1),
+                    bendEvents,
+                    bendGood,
+                    onsets: onsets.length,
+                    detectedNotes: summarizeDetectedNotes(freqs),
+                    noteSegments: segmentStableNotes(freqs, hopSeconds)
+                }
+            };
+
+            scorePack._feedback = buildTechnicalFeedback(scorePack, scorePack._metrics);
+            return scorePack;
+        }
+
+
+        function finalizeAnalysis(scores) {
+            const solo = SOLOS[document.getElementById('soloSelect').value].nome;
+            const userName = document.getElementById('userNameInput').value || 'Músico';
+            const cleanDiagnósticos = {};
+            CRITERIOS.forEach(c => cleanDiagnósticos[c.id] = scores[c.id]);
+            const avg = 'Diagnóstico Técnico';
+
+            currentAnalysis = {
+                solo,
+                userName,
+                scores: cleanDiagnósticos,
+                avg,
+                date: new Date().toLocaleDateString(),
+                metrics: scores._metrics || null,
+                feedback: scores._feedback || [],
+                stable: !!scores._stable,
+                fromCache: !!scores._fromCache
+            };
+
+            document.getElementById('loaderArea').classList.add('hidden');
+            document.getElementById('uploadArea').classList.remove('hidden');
+
+            renderResults();
+            renderRoteiro();
+            setTimeout(resetPremiumProgress, 500);
+            switchTab('analise');
+        }
+
+        function renderResults() {
+            document.getElementById('finalDiagnóstico').textContent = currentAnalysis.avg;
+            document.getElementById('resultInfo').textContent = `Músico: ${currentAnalysis.userName} | Protocolo: ${currentAnalysis.solo}`;
+            if (currentAnalysis.metrics) {
+                document.getElementById('resultInfo').textContent += ` | Afinação média: ${currentAnalysis.metrics.medCents} cents | Bends: ${currentAnalysis.metrics.bendGood}/${currentAnalysis.metrics.bendEvents}`;
+            }
+            if (currentAnalysis.stable || currentAnalysis.fromCache) {
+                document.getElementById('resultInfo').textContent += currentAnalysis.fromCache ? ' | Diagnóstico Técnico  estável: cache' : ' | Diagnóstico Técnico  estável';
+            }
+            
+            const stats = document.getElementById('statsBars');
+            stats.innerHTML = CRITERIOS.map(c => `
+                <div class="p-4 bg-black border border-zinc-800 rounded-2xl shadow-inner">
+                    <div class="flex justify-between text-[10px] font-black uppercase mb-2">
+                        <span class="text-white">${c.label}</span>
+                        <span style="color: ${c.color}">${currentAnalysis.scores[c.id]}%</span>
+                    </div>
+                    <div class="w-full bg-zinc-900 h-1.5 rounded-full overflow-hidden">
+                        <div class="h-full" style="width: ${currentAnalysis.scores[c.id]}%; background-color: ${c.color}"></div>
+                    </div>
+                </div>
+            `).join('');
+
+
+            const existingFeedback = document.getElementById('technicalFeedbackBox');
+            if (existingFeedback) existingFeedback.remove();
+
+            if (currentAnalysis.feedback && currentAnalysis.feedback.length) {
+                const box = document.createElement('div');
+                box.id = 'technicalFeedbackBox';
+                box.className = 'bg-black border border-zinc-800 p-6 rounded-3xl space-y-3';
+                box.innerHTML = `
+                    <h4 class="text-white font-black uppercase tracking-widest text-sm flex items-center gap-2">
+                        <span class="text-cyan-400">●</span> Feedback Técnico 
+                    </h4>
+                    <div class="text-[10px] text-emerald-400 bg-emerald-950/20 border border-emerald-900/30 rounded-xl p-3 uppercase font-mono tracking-widest">
+                        Diagnóstico Técnico  estabilizado por hash completo do arquivo
+                    </div>
+                    <div class="space-y-2">
+                        ${currentAnalysis.feedback.map(item => `
+                            <div class="text-xs text-zinc-300 bg-zinc-900/70 border border-zinc-800 rounded-xl p-3 leading-relaxed">${item}</div>
+                        `).join('')}
+                    </div>
+                `;
+                document.getElementById('tab-analise').appendChild(box);
+            }
+
+
+
+            const existingNoteMap = document.getElementById('technicalNoteMapBox');
+            if (existingNoteMap) existingNoteMap.remove();
+
+            if (currentAnalysis.metrics && currentAnalysis.metrics.detectedNotes && currentAnalysis.metrics.detectedNotes.length) {
+                const noteBox = document.createElement('div');
+                noteBox.id = 'technicalNoteMapBox';
+                noteBox.className = 'bg-black border border-zinc-800 p-6 rounded-3xl space-y-4';
+                const noteRows = currentAnalysis.metrics.detectedNotes.map(n => `
+                    <div class="grid grid-cols-3 gap-2 text-[10px] bg-zinc-900/70 border border-zinc-800 rounded-xl p-3">
+                        <span class="text-white font-black">${n.name}</span>
+                        <span class="text-zinc-400">Erro: ${n.avgCents} cents</span>
+                        <span class="text-cyan-400">Estab.: ${n.stability}%</span>
+                    </div>
+                `).join('');
+
+                const segmentRows = (currentAnalysis.metrics.noteSegments || []).slice(0, 8).map(n => `
+                    <div class="text-[10px] text-zinc-300 bg-zinc-900/50 border border-zinc-800 rounded-xl p-3">
+                        <strong class="text-amber-400">${n.name}</strong> • ${n.start}s até ${n.end}s • erro médio ${n.avgCents} cents • estabilidade ${n.stability}%
+                    </div>
+                `).join('');
+
+                noteBox.innerHTML = `
+                    <h4 class="text-white font-black uppercase tracking-widest text-sm flex items-center gap-2">
+                        <span class="text-amber-400">●</span> Mapa de Notas Detectadas 
+                    </h4>
+                    <div class="space-y-2">${noteRows}</div>
+                    <div class="pt-2">
+                        <h5 class="text-zinc-500 font-black uppercase tracking-widest text-[10px] mb-2">Trechos estáveis detectados</h5>
+                        <div class="space-y-2">${segmentRows || '<div class="text-xs text-zinc-500">Poucos trechos estáveis detectados. Grave a guitarra mais limpa e destacada.</div>'}</div>
+                    </div>
+                `;
+                document.getElementById('tab-analise').appendChild(noteBox);
+            }
+
+
+            
+const diagBox = document.createElement('div');
+diagBox.className = 'bg-black border border-zinc-800 p-6 rounded-3xl space-y-3';
+diagBox.innerHTML = `
+<h4 class="text-white font-black uppercase tracking-widest text-sm">Diagnóstico Técnico</h4>
+<div class="text-xs text-zinc-300 space-y-2">
+<div>Afinação média: ${currentAnalysis.metrics.medCents} cents</div>
+<div>Estabilidade: ${currentAnalysis.metrics.validPitchFrames} frames válidos</div>
+<div>Vibrato: ${currentAnalysis.metrics.vibratoWidth} cents</div>
+<div>Bends: ${currentAnalysis.metrics.bendGood}/${currentAnalysis.metrics.bendEvents}</div>
+<div>Onsets (ataques): ${currentAnalysis.metrics.onsets}</div>
+</div>
+`;
+document.getElementById('tab-analise').appendChild(diagBox);
+
+
+            const oldFinalMessage = document.getElementById('ngsFinalMessage');
+            if (oldFinalMessage) oldFinalMessage.remove();
+            const finalMessage = document.createElement('div');
+            finalMessage.id = 'ngsFinalMessage';
+            finalMessage.className = 'ngs-final-message fade-premium';
+            finalMessage.innerHTML = '<strong>Use este diagnóstico como guia de estudo.</strong><br>Pequenos ajustes de afinação, controle e intenção podem gerar grandes mudanças no seu som.';
+            document.getElementById('tab-analise').appendChild(finalMessage);
+
+
+            updateChart();
+        }
+
+        function updateChart() {
+            const ctx = document.getElementById('radarChart').getContext('2d');
+            if (chartInstance) chartInstance.destroy();
+
+            chartInstance = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: CRITERIOS.map(c => c.label),
+                    datasets: [{
+                        label: 'Desempenho',
+                        data: CRITERIOS.map(c => currentAnalysis.scores[c.id]),
+                        backgroundColor: 'rgba(6, 182, 212, 0.2)',
+                        borderColor: '#06b6d4',
+                        borderWidth: 2,
+                        pointBackgroundColor: '#f59e0b'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        r: {
+                            angleLines: { color: '#27272a' },
+                            grid: { color: '#27272a' },
+                            pointLabels: { color: '#71717a', font: { size: 10 } },
+                            ticks: { display: false, max: 100, stepSize: 20 }
+                        }
+                    },
+                    plugins: { legend: { display: false } }
+                }
+            });
+        }
+
+        function renderRoteiro() {
+            const container = document.getElementById('roteiroContent');
+            const sorted = [...CRITERIOS].sort((a,b) => currentAnalysis.scores[a.id] - currentAnalysis.scores[b.id]);
+
+            container.innerHTML = sorted.map(c => {
+                const score = currentAnalysis.scores[c.id];
+                const isPriority = score < 75;
+                const r = ROTEIROS[c.id];
+                const passos = isPriority ? r.choque_passos : r.master_passos;
+
+                return `
+                    <div class="p-6 rounded-3xl border ${isPriority ? 'bg-zinc-950 border-red-900/30' : 'bg-black border-emerald-900/20'} relative overflow-hidden">
+                        <div class="absolute left-0 top-0 w-1 h-full ${isPriority ? 'bg-red-600' : 'bg-emerald-600'}"></div>
+                        <div class="flex items-center gap-4 mb-6">
+                            <div class="w-10 h-10 bg-zinc-900 rounded flex items-center justify-center border border-zinc-800">
+                                <i data-lucide="${isPriority ? 'flame' : 'shield-check'}" class="${isPriority ? 'text-red-500' : 'text-emerald-500'}"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-black text-white uppercase tracking-widest">${c.label}</h4>
+                                <span class="text-[9px] font-mono ${isPriority ? 'text-red-400' : 'text-emerald-400'} uppercase">Diagnóstico: ${score}% | ${isPriority ? 'Protocolo de Choque' : 'Protocolo de Maestria'}</span>
+                            </div>
+                        </div>
+                        <p class="text-xs text-zinc-400 italic mb-6">" ${isPriority ? r.choque_diag : r.master_diag} "</p>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            ${passos.map((p, idx) => `
+                                <div class="bg-zinc-900/50 p-4 rounded-xl border border-zinc-800">
+                                    <span class="text-[8px] font-black text-zinc-600 block mb-1">PASSO 0${idx+1}</span>
+                                    <h5 class="text-white text-[11px] font-bold uppercase mb-1">${p.t}</h5>
+                                    <p class="text-zinc-500 text-[10px] leading-relaxed">${p.d}</p>
+                                </div>
+                            `).join('')}
+                        </div>
+                        <div class="mt-4 p-3 bg-amber-500/5 border border-amber-500/20 rounded-lg">
+                            <span class="text-[8px] font-black text-amber-500 block mb-1">KIKO HACK:</span>
+                            <p class="text-[10px] text-amber-200/70 italic">${r.hack}</p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        async function generatePDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            doc.setFillColor(0, 0, 0);
+            doc.rect(0, 0, 210, 20, 'F');
+            doc.setTextColor(255, 255, 255);
+            doc.setFontSize(16);
+            doc.text("NEURO GUITAR - ROTEIRO TÁTICO", 15, 13);
+            
+            doc.setTextColor(0, 0, 0);
+            doc.setFontSize(10);
+            doc.text(`Músico: ${currentAnalysis.userName}`, 15, 30);
+            doc.text(`Solo: ${currentAnalysis.solo}`, 15, 37);
+            doc.text(`Nota Geral: ${currentAnalysis.avg}`, 15, 44);
+            
+            let y = 60;
+            CRITERIOS.forEach(c => {
+                if (y > 250) { doc.addPage(); y = 20; }
+                const score = currentAnalysis.scores[c.id];
+                doc.setFont("helvetica", "bold");
+                doc.text(`${c.label.toUpperCase()} (${score}%)`, 15, y);
+                y += 7;
+                doc.setFont("helvetica", "normal");
+                const diag = score < 75 ? ROTEIROS[c.id].choque_diag : ROTEIROS[c.id].master_diag;
+                doc.text(doc.splitTextToSize(`Diagnóstico: ${diag}`, 180), 15, y);
+                y += 15;
+            });
+
+            
+            if (currentAnalysis.feedback && currentAnalysis.feedback.length) {
+                if (y > 220) { doc.addPage(); y = 20; }
+                doc.setFont("helvetica", "bold");
+                doc.text("FEEDBACK TÉCNICO ", 15, y);
+                y += 8;
+                doc.setFont("helvetica", "normal");
+                currentAnalysis.feedback.forEach(item => {
+                    const lines = doc.splitTextToSize("- " + item, 180);
+                    doc.text(lines, 15, y);
+                    y += lines.length * 6 + 3;
+                    if (y > 270) { doc.addPage(); y = 20; }
+                });
+            }
+
+            
+            if (currentAnalysis.metrics && currentAnalysis.metrics.detectedNotes && currentAnalysis.metrics.detectedNotes.length) {
+                if (y > 220) { doc.addPage(); y = 20; }
+                doc.setFont("helvetica", "bold");
+                doc.text("MAPA DE NOTAS DETECTADAS ", 15, y);
+                y += 8;
+                doc.setFont("helvetica", "normal");
+                currentAnalysis.metrics.detectedNotes.forEach(n => {
+                    doc.text(`${n.name} | Erro médio: ${n.avgCents} cents | Estabilidade: ${n.stability}%`, 15, y);
+                    y += 7;
+                    if (y > 270) { doc.addPage(); y = 20; }
+                });
+            }
+
+            doc.save(`Roteiro_Guitar_${currentAnalysis.solo}.pdf`);
+        }
+
+        function loadUserData() {
+            const name = localStorage.getItem('guitar_user');
+            if (name) document.getElementById('userNameInput').value = name;
+        }
+
+        document.getElementById('userNameInput').onchange = (e) => localStorage.setItem('guitar_user', e.target.value);
+
+        window.onload = init;
+    </script>
+</body>
+</html>
